@@ -11,27 +11,29 @@
 *{box-sizing:border-box}
 body{
     margin:0;
-    font-family:"Segoe UI",sans-serif;
-    background:#0f4c3a;
+    font-family:"Segoe UI", Helvetica, Arial, sans-serif;
+    background:#0b3d2e;
     display:flex;
     justify-content:center;
     align-items:center;
     height:100vh;
 }
+
+/* CHAT */
 .chat{
     width:380px;
     height:650px;
-    background:#ece5dd;
-    border-radius:18px;
+    background:#e5ddd5;
+    border-radius:12px;
     overflow:hidden;
     display:flex;
     flex-direction:column;
-    box-shadow:0 20px 40px rgba(0,0,0,.4);
+    box-shadow:0 10px 30px rgba(0,0,0,.45);
 }
 
 /* HEADER */
 .header{
-    background:#075e54;
+    background:#075E54;
     color:#fff;
     padding:10px;
     display:flex;
@@ -49,7 +51,7 @@ body{
     display:flex;
     flex-direction:column;
 }
-.name-line{
+.name-row{
     display:flex;
     align-items:center;
     gap:4px;
@@ -61,7 +63,7 @@ body{
 }
 .header-info small{
     font-size:11px;
-    opacity:.8;
+    opacity:.85;
 }
 
 /* MESSAGES */
@@ -80,12 +82,13 @@ body{
 
 .bubble{
     max-width:75%;
-    padding:8px 10px;
-    border-radius:8px;
+    padding:7px 9px;
+    border-radius:7.5px;
     font-size:14px;
+    line-height:1.35;
 }
 .you .bubble{
-    background:#dcf8c6;
+    background:#DCF8C6;
     border-top-right-radius:0;
 }
 .friend .bubble{
@@ -94,15 +97,15 @@ body{
 }
 .time{
     font-size:10px;
-    opacity:.6;
+    color:#555;
     text-align:right;
-    margin-top:4px;
+    margin-top:3px;
 }
 .ticks{
-    font-size:11px;
     margin-left:4px;
+    font-size:11px;
 }
-.blue{color:#34b7f1}
+.blue{color:#34B7F1}
 
 /* INPUT */
 .input{
@@ -115,13 +118,14 @@ select,input{
     padding:8px;
     border-radius:20px;
     border:1px solid #ccc;
+    font-size:14px;
 }
 input{flex:1}
 button{
     padding:8px 14px;
     border-radius:20px;
     border:none;
-    background:#075e54;
+    background:#075E54;
     color:#fff;
     cursor:pointer;
 }
@@ -148,10 +152,14 @@ button{
         <input type="file" id="avatarInput" hidden accept="image/*">
 
         <div class="header-info">
-            <div class="name-line">
+            <div class="name-row">
                 <strong contenteditable="true">John Doe</strong>
-                <img id="verifyBadge" class="verify"
-                     src="https://upload.wikimedia.org/wikipedia/commons/9/99/Blue_Verified_Badge.svg">
+
+                <!-- REALISTIC VERIFY BADGE -->
+                <svg id="verifyBadge" class="verify" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="10" fill="#34B7F1"/>
+                    <path d="M10.2 13.9l-2.1-2.1-1.4 1.4 3.5 3.5 7-7-1.4-1.4z" fill="#fff"/>
+                </svg>
             </div>
             <small id="status">online</small>
         </div>
@@ -172,12 +180,10 @@ button{
 
     <!-- TOOLS -->
     <div class="tools">
-        <button onclick="setSent()">✓ Sent</button>
-        <button onclick="setDelivered()">✓✓ Delivered</button>
-        <button onclick="setSeen()">✓✓ Seen</button>
+        <button onclick="setSent()">✓</button>
+        <button onclick="setDelivered()">✓✓</button>
+        <button onclick="setSeen()">✓✓ Blue</button>
         <button onclick="toggleVerify()">Verify</button>
-
-        <button onclick="setTyping()">Typing</button>
         <button onclick="saveChat()">Save</button>
         <button onclick="clearChat()">Clear</button>
         <button onclick="exportChat()">Export</button>
@@ -186,106 +192,68 @@ button{
 </div>
 
 <script>
-const messages = document.getElementById("messages");
-const status = document.getElementById("status");
-const verifyBadge = document.getElementById("verifyBadge");
-let lastTickSpan = null;
+const messages=document.getElementById("messages");
+const status=document.getElementById("status");
+const verifyBadge=document.getElementById("verifyBadge");
+let lastTick=null;
 
-/* TIME */
 function timeNow(){
     return new Date().toLocaleTimeString([],{
         hour:"2-digit",minute:"2-digit"
     });
 }
 
-/* SEND TEXT */
 function sendText(){
-    const text = document.getElementById("text").value;
-    const sender = document.getElementById("sender").value;
-    if(!text.trim()) return;
+    const text=document.getElementById("text").value;
+    const sender=document.getElementById("sender").value;
+    if(!text.trim())return;
 
-    const row = document.createElement("div");
-    row.className = "row " + sender;
+    const row=document.createElement("div");
+    row.className="row "+sender;
 
-    let ticksHTML = "";
-    if(sender === "you"){
-        ticksHTML = `<span class="ticks">✓</span>`;
-    }
+    let ticks="";
+    if(sender==="you") ticks=`<span class="ticks">✓</span>`;
 
-    row.innerHTML = `
+    row.innerHTML=`
         <div class="bubble">
             ${text}
-            <div class="time">${timeNow()} ${ticksHTML}</div>
-        </div>
-    `;
-
+            <div class="time">${timeNow()} ${ticks}</div>
+        </div>`;
     messages.appendChild(row);
-    document.getElementById("text").value = "";
-    messages.scrollTop = messages.scrollHeight;
+    document.getElementById("text").value="";
+    messages.scrollTop=messages.scrollHeight;
 
-    if(sender === "you"){
-        lastTickSpan = row.querySelector(".ticks");
-    }
+    if(sender==="you") lastTick=row.querySelector(".ticks");
 }
 
-/* TICK STATES */
-function setSent(){
-    if(lastTickSpan){
-        lastTickSpan.className = "ticks";
-        lastTickSpan.innerText = "✓";
-    }
-}
-function setDelivered(){
-    if(lastTickSpan){
-        lastTickSpan.className = "ticks";
-        lastTickSpan.innerText = "✓✓";
-    }
-}
-function setSeen(){
-    if(lastTickSpan){
-        lastTickSpan.className = "ticks blue";
-        lastTickSpan.innerText = "✓✓";
-    }
-}
+function setSent(){ if(lastTick){lastTick.textContent="✓";lastTick.className="ticks";}}
+function setDelivered(){ if(lastTick){lastTick.textContent="✓✓";lastTick.className="ticks";}}
+function setSeen(){ if(lastTick){lastTick.textContent="✓✓";lastTick.className="ticks blue";}}
 
-/* STATUS */
-function setTyping(){
-    status.innerText = "typing...";
-}
-
-/* VERIFICATION TOGGLE */
 function toggleVerify(){
-    if(verifyBadge.style.display === "inline"){
-        verifyBadge.style.display = "none";
-        localStorage.removeItem("verified");
-    } else {
-        verifyBadge.style.display = "inline";
-        localStorage.setItem("verified","yes");
-    }
+    verifyBadge.style.display =
+        verifyBadge.style.display==="inline" ? "none" : "inline";
 }
 
-/* SAVE / LOAD */
 function saveChat(){
     localStorage.setItem("chat",messages.innerHTML);
-    alert("Saved");
+    localStorage.setItem("verify",verifyBadge.style.display);
 }
 function loadChat(){
-    if(localStorage.chat) messages.innerHTML = localStorage.chat;
-    if(localStorage.verified) verifyBadge.style.display = "inline";
+    if(localStorage.chat)messages.innerHTML=localStorage.chat;
+    if(localStorage.verify)verifyBadge.style.display=localStorage.verify;
 }
 loadChat();
 
-/* CLEAR */
 function clearChat(){
     if(confirm("Clear chat?")){
-        messages.innerHTML = "";
+        messages.innerHTML="";
         localStorage.clear();
     }
 }
 
-/* EXPORT */
 function exportChat(){
-    html2canvas(document.getElementById("chatBox")).then(c=>{
+    html2canvas(chatBox).then(c=>{
         const a=document.createElement("a");
         a.href=c.toDataURL();
         a.download="whatsapp-chat.png";
@@ -293,17 +261,16 @@ function exportChat(){
     });
 }
 
-/* PROFILE PICTURE */
+/* PROFILE PIC */
 const avatar=document.getElementById("avatar");
 const avatarInput=document.getElementById("avatarInput");
-
 avatar.onclick=()=>avatarInput.click();
 avatarInput.onchange=e=>{
-    const file=e.target.files[0];
-    if(!file)return;
-    const reader=new FileReader();
-    reader.onload=()=>avatar.src=reader.result;
-    reader.readAsDataURL(file);
+    const f=e.target.files[0];
+    if(!f)return;
+    const r=new FileReader();
+    r.onload=()=>avatar.src=r.result;
+    r.readAsDataURL(f);
 };
 </script>
 
