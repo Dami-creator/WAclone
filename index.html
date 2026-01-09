@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fake Chat Simulator</title>
+
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: "Segoe UI", sans-serif;
+    background: linear-gradient(135deg, #25d366, #128c7e);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+
+body.imessage {
+    background: linear-gradient(135deg, #5f9cff, #007aff);
+}
+
+.chat-box {
+    width: 380px;
+    height: 640px;
+    background: #fff;
+    border-radius: 18px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.35);
+}
+
+/* HEADER */
+.header {
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #075e54;
+    color: white;
+}
+
+body.imessage .header {
+    background: #007aff;
+}
+
+.header img {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.header-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.header-info small {
+    font-size: 11px;
+    opacity: 0.8;
+}
+
+/* MESSAGES */
+.messages {
+    flex: 1;
+    padding: 12px;
+    overflow-y: auto;
+    background: #e5ddd5;
+}
+
+body.imessage .messages {
+    background: #f2f2f7;
+}
+
+.message {
+    max-width: 75%;
+    padding: 10px 14px;
+    margin: 6px 0;
+    border-radius: 14px;
+    font-size: 14px;
+    animation: pop 0.2s ease;
+}
+
+@keyframes pop {
+    from { transform: scale(0.9); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+
+.you {
+    background: #dcf8c6;
+    align-self: flex-end;
+}
+
+.friend {
+    background: #fff;
+    align-self: flex-start;
+}
+
+body.imessage .you {
+    background: #007aff;
+    color: white;
+}
+
+.time {
+    font-size: 10px;
+    opacity: 0.6;
+    margin-top: 4px;
+    text-align: right;
+}
+
+/* INPUT */
+.input-area {
+    padding: 8px;
+    background: #f0f0f0;
+    display: flex;
+    gap: 6px;
+}
+
+select, input {
+    padding: 8px;
+    font-size: 14px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+}
+
+input { flex: 1; }
+
+button {
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    background: #075e54;
+    color: white;
+}
+
+body.imessage button {
+    background: #007aff;
+}
+
+/* TOOLS */
+.tools {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    padding: 8px;
+    background: #ddd;
+}
+
+.tools button {
+    font-size: 11px;
+}
+
+/* VOICE NOTE */
+.voice {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.voice span {
+    width: 60px;
+    height: 4px;
+    background: rgba(0,0,0,0.2);
+    border-radius: 10px;
+}
+</style>
+</head>
+
+<body class="whatsapp">
+
+<div class="chat-box" id="chatBox">
+
+    <div class="header">
+        <img id="avatar" src="https://i.imgur.com/1X4hQzZ.png">
+        <div class="header-info">
+            <strong id="contactName" contenteditable="true">John Doe</strong>
+            <small id="status">online</small>
+        </div>
+    </div>
+
+    <div class="messages" id="messages"></div>
+
+    <div class="input-area">
+        <select id="sender">
+            <option value="you">You</option>
+            <option value="friend">Friend</option>
+        </select>
+        <input id="text" placeholder="Type a message">
+        <button onclick="sendMessage()">Send</button>
+    </div>
+
+    <div class="tools">
+        <button onclick="toggleTheme()">Theme</button>
+        <button onclick="sendVoice()">Voice</button>
+        <button onclick="saveChat()">Save</button>
+        <button onclick="clearChat()">Clear</button>
+        <button onclick="exportChat()">Export</button>
+        <button onclick="setTyping()">Typing</button>
+        <button onclick="setOnline()">Online</button>
+        <button onclick="setOffline()">Offline</button>
+    </div>
+
+</div>
+
+<script>
+const messages = document.getElementById("messages");
+const status = document.getElementById("status");
+
+function timeNow() {
+    return new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+}
+
+function sendMessage() {
+    const text = document.getElementById("text").value;
+    const sender = document.getElementById("sender").value;
+    if (!text.trim()) return;
+
+    const msg = document.createElement("div");
+    msg.className = "message " + sender;
+    msg.innerHTML = `${text}<div class="time">${timeNow()}</div>`;
+
+    messages.appendChild(msg);
+    document.getElementById("text").value = "";
+    messages.scrollTop = messages.scrollHeight;
+}
+
+function sendVoice() {
+    const sender = document.getElementById("sender").value;
+    const msg = document.createElement("div");
+    msg.className = "message " + sender;
+    msg.innerHTML = `
+        <div class="voice">🎤 <span></span><span></span><span></span></div>
+        <div class="time">${timeNow()}</div>`;
+    messages.appendChild(msg);
+}
+
+function toggleTheme() {
+    document.body.classList.toggle("imessage");
+}
+
+function saveChat() {
+    localStorage.setItem("chatData", messages.innerHTML);
+    alert("Chat saved");
+}
+
+function loadChat() {
+    const data = localStorage.getItem("chatData");
+    if (data) messages.innerHTML = data;
+}
+
+function clearChat() {
+    if (confirm("Clear chat?")) {
+        messages.innerHTML = "";
+        localStorage.removeItem("chatData");
+    }
+}
+
+function exportChat() {
+    html2canvas(document.getElementById("chatBox")).then(c => {
+        const a = document.createElement("a");
+        a.href = c.toDataURL();
+        a.download = "fake-chat.png";
+        a.click();
+    });
+}
+
+function setTyping() { status.innerText = "typing..."; }
+function setOnline() { status.innerText = "online"; }
+function setOffline() { status.innerText = "last seen today"; }
+
+loadChat();
+</script>
+
+</body>
+</html>
